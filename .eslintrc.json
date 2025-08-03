@@ -1,0 +1,55 @@
+{
+  "parser": "@typescript-eslint/parser",
+  "env": {
+    "es2021": true,
+    "node": true,
+    "jest": true,
+    "browser": true,
+    "webextensions": true
+  },
+  // Ensure that 'prettier' is the last item
+  "extends": [
+    "eslint:recommended",
+    "plugin:@typescript-eslint/recommended",
+    "prettier"
+  ],
+  "parserOptions": {
+    "requireConfigFile": false,
+    "ecmaVersion": 12,
+    "sourceType": "module",
+    "project": "tsconfig.json"
+  },
+  "globals": {
+    "ChromeUtils": "readonly",
+    "Cc": "readonly",
+    "Ci": "readonly",
+    "Components": "readonly",
+    "messenger": true,
+    "fetch": true,
+    "describe": true,
+    "beforeEach": true,
+    "afterEach": true
+  },
+  "ignorePatterns": [
+    "*.test.js",
+    "extensions/genderIcons@fra-uas.de/src/chrome/content/lib/db/NameDatabaseData.js",
+    "extensions/*@fra-uas.de/api/BootstrapLoader",
+    "extensions/*@fra-uas.de/bootstrap.js"
+  ],
+  "rules": {
+    "no-var": "off",
+    // As long as we are still running "bootstrapped" extensions (not the WebExtension-API powered extensions),
+    // we need this exception for the no-unused-vars rule, since otherwise "EXPORTED_SYMBOLS" and classes are always
+    // reported as unused variables.
+    // Hint: - If the "no-unused-vars" error is shown on exported variables, try to "export" (Javascript statement)
+    //         them to get rid of the error.
+    //       - use underscore to disable warnings manually, for example: myFunc(iUseThisVar:string, _iDontUseThisVar:number)
+    "@typescript-eslint/no-unused-vars": ["error",{
+      "argsIgnorePattern": "^_", // Ignore arguments starting with _
+      "varsIgnorePattern": "^_", // Ignore variables starting with _
+      "caughtErrorsIgnorePattern": "^_" // Optionally ignore caught errors starting with _
+    }],
+    "@typescript-eslint/ban-ts-comment": "warn",
+    "@typescript-eslint/no-floating-promises": "error"
+  }
+}

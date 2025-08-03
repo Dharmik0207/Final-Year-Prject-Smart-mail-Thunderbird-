@@ -1,0 +1,65 @@
+image: node:lts
+
+variables:
+  THUNDERBIRD_EXEC_PATH: ""
+  THUNDERBIRD_PROFILE_PATH: ""
+
+stages:
+  - buildAndTest
+  - sonarqube-check
+  - sonarqube-vulnerability-report
+
+
+build_job:
+  stage: buildAndTest
+  script:
+    - yarn install --immutable # Install all dependencies with yarn
+    - yarn build # Execute build
+    - ./extensions/scripts/zipToXpi.sh # Convert all generated 'zip' files to 'xpi' files
+  artifacts:
+    paths:
+      - dist/ # Save the build result as artifacts
+  tags:
+    - ubuntu:22.04
+
+test_job:
+  stage: buildAndTest
+  script:
+    - yarn install --immutable # Install all dependencies with yarn
+    - yarn jest --ci --coverage # Run Jest tests with yarn and Add --coverage flag to generate coverage report
+  coverage: '/Code coverage: \d+(?:\.\d+)?/ ---> /All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    paths:
+      - coverage/
+  tags:
+    - ubuntu:22.04
+
+sonarqube-check:
+  stage: sonarqube-check
+  image:
+    name: sonarsource/sonar-scanner-cli:5.0
+    entrypoint: [""]
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Defines the location of the analysis task cache
+    GIT_DEPTH: "0"  # Tells git to fetch all the branches of the project, required by the analysis task
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+  script:
+    - sonar-scanner
+  tags:
+    - ubuntu:22.04
+
+sonarqube-vulnerability-report:
+  stage: sonarqube-vulnerability-report
+  script:
+    - 'curl -u "${SONAR_TOKEN}:" "${SONAR_HOST_URL}/api/issues/gitlab_sast_export?projectKey=smart-mail&branch=${CI_COMMIT_BRANCH}&pullRequest=${CI_MERGE_REQUEST_IID}" -o gl-sast-sonar-report.json'
+  artifacts:
+    expire_in: 1 day
+    reports:
+      sast: gl-sast-sonar-report.json
+  dependencies:
+    - sonarqube-check
+  tags:
+    - ubuntu:22.04
